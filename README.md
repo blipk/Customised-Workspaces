@@ -29,7 +29,40 @@ Customised Workspaces enables creating isolated and customised workspaces.
 
 
 ### Usage
-![User Interface Guide](doc/CustomisedWorkspacesUserInterfaceGuide.png?raw=true "Customised Workspaces User Interface Guide")
+
+Click the icon in the panel to open the menu. Click a custom environment to show its details: its background, the background style and its favourites. In the overview, each workspace with a custom environment shows its name and its background, and a workspace without one has buttons to create or load one.
+
+Click an image to see it at full size.
+
+<table>
+  <tr>
+    <th colspan="2">Panel Menu & Extension Options</th>
+  </tr>
+  <tr>
+      <td valign="top"><a href="doc/guide/panel-menu.png"><img src="doc/guide/panel-menu.png" width="500" alt="The panel menu with four custom environments and the details of the Primary custom environment. Callouts and a legend tell what each button does."></a></td>
+      <td valign="top"><a href="doc/guide/extension-options.png"><img src="doc/guide/extension-options.png" width="240" alt="The Extension Options submenu, with a callout for each option."></a></td>
+  </tr>
+  <tr>
+    <th colspan="2">Overview</th>
+  </tr>
+  <tr>
+      <td colspan="2"><a href="doc/guide/overview.png"><img src="doc/guide/overview.png" width="766" alt="The overview of the Primary custom environment. Callouts show its name, the overlay buttons, the workspace thumbnails and the background of the next custom environment."></a></td>
+  </tr>
+  <tr>
+    <th>Workspace without loaded environment</th>
+    <th>Edit a custom environment</th>
+  </tr>
+  <tr>
+     <td valign="top"><a href="doc/guide/empty-workspace.png"><img src="doc/guide/empty-workspace.png" width="380" alt="The overview of an empty workspace, with the menu that loads the Entertainment or the Development custom environment."></a>
+     </td>
+         <td valign="top"><a href="doc/guide/editor-dialog.png"><img src="doc/guide/editor-dialog.png" width="360" alt="The dialog that edits the name of a custom environment and the workspace where it opens automatically."></a></td>
+  </tr>
+
+
+</table>
+
+#### Usage example
+
 ![Usage Example](doc/example.png?raw=true "Customised Workspaces Usage Example")
 
 ### Installation
@@ -61,6 +94,11 @@ git clone https://github.com/blipk/Customised-Workspaces.git extensions
 
 The extension has end-to-end tests that run it in an isolated headless GNOME Shell, with real pointer and keyboard input: `pnpm run test:e2e`.
 See [testing/e2e/README.md](testing/e2e/README.md).
+
+###### Documentation screenshots
+
+The annotated screenshots in [doc/guide/](doc/guide/) come from the same isolated GNOME Shell session. To make them again after a change to the user interface: `pnpm run docs:screenshots`.
+See [testing/screenshots/README.md](testing/screenshots/README.md).
 
 ### Support
 

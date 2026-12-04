@@ -156,6 +156,16 @@ export const prepareInput = async () => {
 }
 
 /**
+ * Moves the virtual pointer, for example away from a menu, so that no item shows the hover style.
+ * @param {{x: number, y: number}} position - Position in stage coordinates
+ */
+export const movePointer = async ( { x, y } ) => {
+    ensureVirtualDevices()
+    virtualPointer.notify_absolute_motion( eventTime(), x, y )
+    await sleep( POINTER_MOVE_SETTLE_MS )
+}
+
+/**
  * Clicks an actor with the primary button of a virtual pointer.
  * @param {Clutter.Actor} actor - The actor to click
  * @param {object} [position] - Position of the click in the actor, as fractions of its width and height

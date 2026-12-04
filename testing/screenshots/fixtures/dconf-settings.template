@@ -1,0 +1,22 @@
+# Settings for the documentation session. testing/e2e/run.sh replaces @EXTENSION_UUID@ and
+# @WALLPAPER_DIR@ and loads the result with "dconf load /" into the private dconf database
+# of the session. Values use the GVariant text format.
+
+[org/gnome/shell]
+enabled-extensions=['@EXTENSION_UUID@']
+disable-user-extensions=false
+
+[org/gnome/desktop/interface]
+color-scheme='prefer-dark'
+accent-color='blue'
+# The virtual pointer starts in the top left corner, where the hot corner would open the
+# overview
+enable-hot-corners=false
+
+[org/gnome/desktop/background]
+picture-uri='file://@WALLPAPER_DIR@/graphite.png'
+picture-uri-dark='file://@WALLPAPER_DIR@/graphite.png'
+picture-options='zoom'
+
+[org/gnome/shell/extensions/worksets]
+debug-mode=true

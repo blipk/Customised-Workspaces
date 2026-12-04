@@ -50,6 +50,40 @@ import * as inputValidator from "./inputValidator.js"
 // Name that the app chooser shows in "Will be added to '...' favourites"
 const ALL_ENVIRONMENTS_LABEL = "All Environments"
 
+// Order of the options in the "Extension Options" submenu. This order is only for the menu:
+// the saved session and the GSettings keys keep their order. An option that is not in this
+// list comes after these options. Add each new option to this list.
+const OPTION_MENU_ORDER = [
+    "ShowNotifications",
+    "ShowHelpers",
+    "IsolateWorkspaces",
+    "ShowWorkspaceOverlay",
+    "ShowOverlayThumbnailLabels",
+    "HideAppList",
+    "DisableWallpaperManagement",
+    "CliSwitch",
+    "ReverseMenu",
+    "DebugMode",
+    "GrayscaleIcon",
+    "ShowPanelIndicator",
+]
+
+/**
+ * Returns a copy of the options, with the keys in the order of the "Extension Options"
+ * submenu. Options that are not in OPTION_MENU_ORDER come last, in their saved order.
+ * @param {Object<string, boolean|string|number>} options - The options of the session
+ * @returns {Object<string, boolean|string|number>} The same options, in the menu order
+ */
+const optionsInMenuOrder = ( options ) => {
+    const menuPosition = ( optionName ) => {
+        const position = OPTION_MENU_ORDER.indexOf( optionName )
+        return position === -1 ? OPTION_MENU_ORDER.length : position
+    }
+    // The sort is stable: options with the same position keep their saved order
+    const optionNames = Object.keys( options ).sort( ( first, second ) => menuPosition( first ) - menuPosition( second ) )
+    return Object.fromEntries( optionNames.map( ( optionName ) => [optionName, options[optionName]] ) )
+}
+
 export var WorksetsIndicator = GObject.registerClass( {
     GTypeName: "WorksetsIndicator"
 }, class WorksetsIndicator extends panelMenu.Button {
@@ -107,9 +141,10 @@ export var WorksetsIndicator = GObject.registerClass( {
     }
     //main UI builder
     _buildOptionsMenuItems() {
-        // Sub menu for option switches
+        // Sub menu for option switches, in the menu order. The menu items change the
+        // options of the session, not the copy.
         utils.forEachEntry(
-            Me.session.activeSession.Options,
+            optionsInMenuOrder( Me.session.activeSession.Options ),
             ( optionName, optionValue ) => {
 
                 // Internal value, and the last position that "Add app to all environments" used
@@ -324,12 +359,12 @@ export var WorksetsIndicator = GObject.registerClass( {
                     Me.session.loadObject()
                     this._refreshMenu()
                 },
-                {}, { msg: "Load a custom workspace from backups" }
+                {}, { msg: "Load a custom environment from backups" }
             )
             // uiUtils.createIconButton(
             //     sessionMenuItem, 'document-new-symbolic',
             //     () => {Me.session.newWorkset(); this._refreshMenu();},
-            //     {}, {msg: "Create new custom workspace"}
+            //     {}, {msg: "Create new custom environment"}
             // );
 
             // Orient menu
@@ -579,6 +614,8 @@ export var WorksetsIndicator = GObject.registerClass( {
             //     {msg: "Click to choose a new background image for " + menuItem.workset.WorksetName + " ("+modeText+")"}
             // );
 
+            // The column at the left of the image: the light or dark mode button at the top,
+            // and the favourites button at the bottom. The column has the height of the image.
             let backgroundOtherOptionsBox = new St.BoxLayout( {
                 orientation : Clutter.Orientation.VERTICAL,
                 reactive    : true,
@@ -586,7 +623,7 @@ export var WorksetsIndicator = GObject.registerClass( {
                 x_expand    : true,
                 y_expand    : true,
                 x_align     : Clutter.ActorAlign.START,
-                y_align     : Clutter.ActorAlign.CENTER
+                y_align     : Clutter.ActorAlign.FILL
             } )
 
             let btnDarkModeIconName = Me.session.isDarkMode ? "night-light-symbolic" : "weather-clear-symbolic"
@@ -613,6 +650,9 @@ export var WorksetsIndicator = GObject.registerClass( {
             { msg: "Currently Viewing " + modeText + " background - Click to view/change alternate mode" } )
             btnDarkMode.viewingDarkMode = Me.session.isDarkMode
             btnDarkMode.disconnect( btnDarkMode.leaveEvent )
+
+            // Fills the space between the two buttons of the column
+            backgroundOtherOptionsBox.add_child( new St.Widget( { y_expand: true } ) )
 
             const updateIcons = function () {
                 backgroundStyleOptionsBox.iconButtons.forEach( ( iconButton ) => {

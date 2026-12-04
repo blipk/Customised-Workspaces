@@ -2,6 +2,7 @@
 	"scripts": {
 		"lintfix": "eslint . --fix",
 		"test:e2e": "bash testing/e2e/run.sh",
+		"docs:screenshots": "bash testing/screenshots/run.sh",
 		"prepare": "git config core.hooksPath .githooks"
 	},
 	"dependencies": {

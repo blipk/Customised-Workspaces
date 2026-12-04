@@ -61,6 +61,24 @@ const wallPaperOptions = [
     { enum: "SPANNED", icon: "zoom-fit-best-symbolic" }
 ]
 
+// The workspaces that the editor dialog shows, in a grid with WORKSPACE_OPTION_COLUMNS columns
+const WORKSPACE_OPTION_NAMES = ["First", "Second", "Third", "Fourth", "Fifth", "Sixth", "Seventh", "Eighth", "Ninth", "Tenth"]
+const WORKSPACE_OPTION_COLUMNS = 5
+
+/**
+ * Toggle validation for a group of check boxes in ObjectEditorDialog, where only one check
+ * box can be selected: a click selects its check box and clears the others, or clears its
+ * check box.
+ * @param {Object<string, boolean>} values - The values of the group before the click
+ * @param {number} index - Index of the check box that was clicked
+ * @returns {[boolean, Array<boolean>]} The click is allowed, and the new values in key order
+ */
+const selectOnlyOneOption = ( values, index ) => {
+    const keys = Object.keys( values )
+    const selected = !values[keys[index]]
+    return [true, keys.map( ( _key, keyIndex ) => keyIndex === index && selected )]
+}
+
 /**
  * Converts a favourites position to an array index.
  * 1 is the first position and 2 is the second. -1 is the last position and -2 is the second last.
@@ -1001,7 +1019,7 @@ export class SessionManager {
                 let buttonStyles = [{ label: "Cancel", key: Clutter.KEY_Escape, action: function () { this.close( " " ) } },
                     { label: "Done", default: true }]
                 let getNewWorksetNameDialog = new dialogs.ObjectInterfaceDialog(
-                    "Please enter name for the new custom workspace:",
+                    "Please enter name for the new custom environment:",
                     ( returnText ) => {
                         if ( !returnText ) return
                         returnText = returnText.trim()
@@ -1048,31 +1066,28 @@ export class SessionManager {
         try {
             let editable = {}
             Object.assign( editable, worksetIn )
-            let workSpaceOptions = { Workspace0: false, Workspace1: false, Workspace2: false, Workspace3: false, Workspace4: false }
-            let workSpaceOptions2 = { Workspace5: false, Workspace6: false, Workspace7: false, Workspace8: false, Workspace9: false }
+            // One group for all the workspaces, thus only one workspace can be selected
+            let workSpaceOptions = {}
+            WORKSPACE_OPTION_NAMES.forEach( ( _name, index ) => { workSpaceOptions[`Workspace${index}`] = false } )
             utils.forEachEntry( this.workspaceMaps, ( workspaceMapKey, workspaceMapValues, i ) => {
                 try {
-                    if ( workspaceMapValues.defaultWorkset == worksetIn.WorksetName ) {
-                        if ( workSpaceOptions[workspaceMapKey] != undefined ) workSpaceOptions[workspaceMapKey] = true
-                        if ( workSpaceOptions2[workspaceMapKey] != undefined ) workSpaceOptions2[workspaceMapKey] = true
-                    }
+                    if ( workspaceMapValues.defaultWorkset == worksetIn.WorksetName && workSpaceOptions[workspaceMapKey] != undefined )
+                        workSpaceOptions[workspaceMapKey] = true
                 } catch ( e ) { dev.log( e ) }
             }, this )
 
             editable.workSpaceOptionsLabel = "Null"
             editable.workSpaceOptions = workSpaceOptions
-            editable.workSpaceOptions2 = workSpaceOptions2
-            let workspaceOptionsEditables = [
-                { Workspace0: "First", Workspace1: "Second", Workspace2: "Third", Workspace3: "Fourth", Workspace4: "Fifth" }]
-            let workspaceOptionsEditables2 = [
-                { Workspace5: "Sixth", Workspace6: "Seventh", Workspace7: "Eighth", Workspace8: "Ninth", Workspace9: "Tenth" }]
+            const workspaceOptionsEditables = [{
+                ...Object.fromEntries( WORKSPACE_OPTION_NAMES.map( ( name, index ) => [`Workspace${index}`, name] ) ),
+                toggleValidationCallback: selectOnlyOneOption,
+            }]
 
             let editables = [
                 { WorksetName: "Name" },
                 { BackgroundImage: " ", hidden: true },
-                { workSpaceOptionsLabel: "Opens on this workspaces automatically (select only one):", labelOnly: true },
-                { workSpaceOptions: " ", subObjectEditableProperties: workspaceOptionsEditables },
-                { workSpaceOptions2: " ", subObjectEditableProperties: workspaceOptionsEditables2 }
+                { workSpaceOptionsLabel: "Opens on this workspace automatically:", labelOnly: true },
+                { workSpaceOptions: " ", subObjectEditableProperties: workspaceOptionsEditables, columns: WORKSPACE_OPTION_COLUMNS },
             ]
             let buttonStyles = [{ label: "Cancel", key: Clutter.KEY_Escape, action: function () { this.returnObject = false, this.close( true ) } },
                 { label: "Done", default: true }]
@@ -1088,7 +1103,6 @@ export class SessionManager {
                 )
 
                 // Update workspace maps - this currently overrides any previous worksets assigned to the workspace
-                Object.assign( returnObject.workSpaceOptions, returnObject.workSpaceOptions2 )
                 utils.forEachEntry( returnObject.workSpaceOptions, ( workSpaceOptionsKey, workSpaceOptionsValue, i ) => {
                     if ( this.workspaceMaps[workSpaceOptionsKey] == undefined )
                         Object.assign( this.workspaceMaps, { [workSpaceOptionsKey]: { "defaultWorkset": "", "currentWorkset": "" } } )

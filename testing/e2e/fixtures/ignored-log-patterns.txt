@@ -6,6 +6,10 @@
 GnomeDesktop-WARNING \*\*: .*Could not create transient scope
 # The private D-Bus session has no PipeWire
 xdg-desktop-portal-WARNING \*\*: .*Failed to connect to PipeWire
+# The portal services stop with the private D-Bus session, after GNOME Shell. Then the GTK portal backend
+# has no display, and the portal cannot close its sessions.
+xdg-desktop-portal-WARNING \*\*: .*Failed to close session implementation
+\(xdg-desktop-portal-gtk:[0-9]+\): Gtk-WARNING \*\*: .*cannot open display
 # GNOME Shell reads this property when it locks the screen (suite "screen-lock"). GJS warns about the AccountsService
 # introspection data of the system, not about the extension.
 Gjs-WARNING \*\*: .*AccountsService\.User::password-mode does not match return type

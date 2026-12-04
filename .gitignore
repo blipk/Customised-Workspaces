@@ -9,3 +9,5 @@ venv
 
 # End-to-end test output (results, logs, screenshots, isolated home directories)
 testing/e2e/out/
+# Documentation screenshot session output (wallpapers, screenshots, manifest, logs)
+testing/screenshots/out/

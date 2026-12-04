@@ -52,6 +52,15 @@ The [`pre-commit`](../../.githooks/pre-commit) hook runs all suites before each 
 | `--allow-warnings` | Do not fail when GNOME Shell logs JS errors, JS warnings, criticals or warnings. |
 | `-h`, `--help` | Show the help. |
 
+Other tools can run their own automation script in the same isolated session. The [documentation screenshots](../screenshots/README.md) use these options:
+
+| Option | Description |
+| --- | --- |
+| `--automation-script FILE` | The script that GNOME Shell runs. Default: [`run-tests.js`](run-tests.js). |
+| `--fixtures DIR` | Directory with `session.template.json` and `dconf-settings.template`. Default: [`fixtures/`](fixtures/). |
+| `--wallpaper-dir DIR` | Value of `@WALLPAPER_DIR@` in the templates. Default: [`fixtures/wallpapers/`](fixtures/wallpapers/). |
+| `--virtual-monitor WxH` | Size of the virtual monitor. Default: `1920x1080`. |
+
 | Exit code | Meaning |
 | --- | --- |
 | 0 | All checks passed, the extension logged no errors, and GNOME Shell logged no warnings. |
@@ -100,7 +109,7 @@ The suites run in this order in one GNOME Shell session. Each suite starts from 
 | `workspace-switch` | The switch animation shows the environment wallpapers, then the wallpaper and favourites of the new environment apply. | |
 | `favourites` | A favourites change does not rebuild the hidden app grid at once, and the same favourites are not written again. | PR #71 |
 | `all-environments` | An application goes to the given position in all environments, the position is kept as the default for the next time, and the position validator. | #69 |
-| `panel-menu` | Real clicks and key presses: the panel menu, the option switches, the "Add app to all environments" flow (one click, then the position dialog, Enter or Cancel), the environment details and the overlay editor dialog. The suite gives the chosen application, because the application chooser is a separate GTK process. | #69, GNOME 51 menus |
+| `panel-menu` | Real clicks and key presses: the panel menu, the option switches, the "Add app to all environments" flow (one click, then the position dialog, Enter or Cancel), the environment details and the overlay editor dialog. The options submenu shows the options in a fixed order ("Show panel indicator" last), and the saved options keep their order. In the details, the light or dark mode button is at the top of the column at the left of the background, and the favourites button is at the bottom. In the editor dialog, the workspace check boxes are aligned in a grid, only one can be selected, and Cancel changes nothing. The suite gives the chosen application, because the application chooser is a separate GTK process. | #69, GNOME 51 menus |
 | `workspace-creation` | The extension creates the workspaces up to the last workspace with an active environment: when the environment is added, and at log in (the suite disables the extension, edits the session file, and enables the extension). GNOME workspace checks and switches keep these workspaces, and the environment loads on its workspace. A workspace without a map in the session gets a map and shows the default environment. An environment is current on one workspace only. When the environment closes, GNOME removes its empty workspaces. Disable keeps the active workspace, removes all keep-alive flags, and puts the environment of a removed workspace after the remaining workspaces. | PR #77 |
 | `workspace-keep-alive` | The extension and the GNOME keep-alive timers (`Main.wm.keepWorkspaceAlive()`, used when an application is dropped between the overview thumbnails) do not interfere: the extension writes no booleans to `_keepAliveId`, GNOME removes only its own GLib timers, and the extension keeps its workspaces after the timers stop. | |
 | `workspace-order` | With a test window: the current environments follow their workspaces, and the default environments stay at their positions. GNOME inserts a workspace for the key binding "Move window one workspace to the left" on the first workspace (real keys), and for a window drop between two overview thumbnails (real pointer drag). Mutter reorders workspaces and removes a workspace in the middle (`reorder_workspace()`, `remove_workspace()`). A new first workspace does not take its default environment from the next workspace. | |
@@ -133,8 +142,8 @@ run.sh
 | --- | --- |
 | [`run.sh`](run.sh) | Runner: prepares the isolated session, starts GNOME Shell, prints the summary and sets the exit code. |
 | [`run-tests.js`](run-tests.js) | Automation script: selects the suites, waits for the extension and runs the suites. |
-| [`lib/reporter.js`](lib/reporter.js) | `Reporter`: `check()`, `skip()`, `note()`, `screenshot()` and the results file. |
-| [`lib/shell.js`](lib/shell.js) | GNOME Shell helpers: `waitFor()`, `showOverview()`, `activateWorkspace()`, `workspaceCount()`, `workspaceAt()`, `allWorkspaces()`, `prepareInput()`, `click()`, `pressKeys()`, `pressKeyCombination()`, `actorCenter()`, `drag()`, `visibleModalDialogs()`, `recordSignals()`. |
+| [`lib/reporter.js`](lib/reporter.js) | `Reporter`: `check()`, `skip()`, `note()`, `screenshot()` (gives the path of the PNG file) and the results file. |
+| [`lib/shell.js`](lib/shell.js) | GNOME Shell helpers: `waitFor()`, `showOverview()`, `activateWorkspace()`, `workspaceCount()`, `workspaceAt()`, `allWorkspaces()`, `prepareInput()`, `movePointer()`, `click()`, `pressKeys()`, `pressKeyCombination()`, `actorCenter()`, `drag()`, `visibleModalDialogs()`, `recordSignals()`. |
 | [`lib/worksets.js`](lib/worksets.js) | Access to the extension under test (session, options, views, workspace manager, wallpapers), the fixture constants, `addEnvironment()` / `removeEnvironment()` for the run-time environment `PLAY`, `resetCurrentWorksets()`, `workspaceMapsText()`, and `readSessionFile()` / `editSessionFile()`. |
 | [`lib/windows.js`](lib/windows.js) | Test windows: `openTestWindow()` (gives the window and a `close()` function) and `findWindow()`. |
 | [`suites/`](suites/) | One file for each suite. |
@@ -187,4 +196,5 @@ Rules:
 - GNOME Shell automation script support: [`js/ui/scripting.js`](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/ui/scripting.js) and the performance test [`js/perf/basic.js`](https://gitlab.gnome.org/GNOME/gnome-shell/-/blob/main/js/perf/basic.js)
 - [Automated testing of GNOME Shell](https://blogs.gnome.org/shell-dev/?p=2652) (GNOME Shell development blog)
 - [Extension guide](https://gjs.guide/extensions/) and [GNOME API documentation](https://gjs-docs.gnome.org/)
+- [Documentation screenshots](../screenshots/README.md), which use the same isolated session
 - Main project [README](../../README.md)

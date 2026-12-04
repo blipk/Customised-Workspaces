@@ -17,6 +17,20 @@ import * as utils from "../../utils.js"
 import * as fileUtils from "../../fileUtils.js"
 import * as uiUtils from "./uiUtils.js"
 
+// Space between the rows of a check box grid in ObjectEditorDialog, in pixels
+const CHECK_BOX_GRID_ROW_SPACING = 12
+
+/**
+ * Makes a check box without a label. A CheckBox always has a label actor, and the spacing
+ * before the label moves the box to the side. Thus the empty label is hidden, and the box
+ * can be centred.
+ * @returns {CheckBox.CheckBox} The check box
+ */
+const newUnlabelledCheckBox = () => {
+    const checkBox = new CheckBox.CheckBox( "" )
+    checkBox.getLabelActor?.()?.hide()
+    return checkBox
+}
 
 //Modal dialog popup based off runDialog that can display a message and/or get user input from a text box or from sets of JSObjects
 //Object Interfacer Dialog
@@ -377,6 +391,7 @@ export var ObjectEditorDialog = GObject.registerClass( {
             this.propertyIconStyle = Array()
             this.subObjectMasks = Array()
             this.propertyBoxClickCallbacks = Array()
+            this.propertyColumns = Array()
             if ( editableObject ) {
                 utils.forEachEntry( editableObject, ( key, value, i ) => {
                     // Options for how to display each property section
@@ -386,14 +401,17 @@ export var ObjectEditorDialog = GObject.registerClass( {
                     this.propertyDisabled[i] = false
                     this.propertyHidden[i] = false
                     this.propertyLabelOnly[i] = false
+                    // The labels start at the left edge of the dialog content, and the editor
+                    // element (for example a text entry) fills the rest of the row
                     this.propertyLabelStyle[i] = {
-                        style_class : "spacing7",
-                        x_expand    : true, y_expand    : true,
-                        x_align     : Clutter.ActorAlign.END, y_align     : Clutter.ActorAlign.CENTER
+                        x_expand : false, y_expand : false,
+                        x_align  : Clutter.ActorAlign.START, y_align  : Clutter.ActorAlign.CENTER
                     }
-                    this.propertyBoxStyle[i] = {}
+                    this.propertyBoxStyle[i] = { style_class: "object-dialog-property-box" }
                     this.propertyIconStyle[i] = {}
                     this.subObjectMasks[i] = []
+                    // Number of columns for a grid of sub object check boxes. 0 is one row.
+                    this.propertyColumns[i] = 0
                     this.propertyBoxClickCallbacks[i] = ( () => { dev.log( "Clicked on " + this.propertyDisplayName[i] ) } )
                     editableProperties.forEach( function f ( propertyDisplayOption, index ) {
                         if ( editableProperties[index][key] ) {
@@ -403,8 +421,10 @@ export var ObjectEditorDialog = GObject.registerClass( {
                                 disabled, hidden,
                                 labelOnly, labelStyle,
                                 boxStyle, iconStyle,
-                                subObjectEditableProperties, boxClickCallback
+                                subObjectEditableProperties, boxClickCallback,
+                                columns
                             } = editableProperties[index]
+                            this.propertyColumns[i] = columns || this.propertyColumns[i]
                             this.propertyDisabled[i] = disabled || this.propertyDisabled[i]
                             this.propertyHidden[i] = hidden || this.propertyHidden[i]
                             this.propertyLabelOnly[i] = labelOnly || this.propertyLabelOnly[i]
@@ -423,7 +443,9 @@ export var ObjectEditorDialog = GObject.registerClass( {
 
                     //A box area for each property
                     this._propertyBoxes[i] = new St.BoxLayout( this.propertyBoxStyle[i] )
-                    if ( this.propertyIconStyle[i] != undefined && this.propertyIconStyle[i] != {} ) {
+                    // Only with an icon style: an empty icon would add spacing at the
+                    // left of the row
+                    if ( Object.keys( this.propertyIconStyle[i] ?? {} ).length > 0 ) {
                         this._propertyBoxes[i].propertyBoxStNameIcon = new St.Icon( this.propertyIconStyle[i] )
                         this._propertyBoxes[i].add_child( this._propertyBoxes[i].propertyBoxStNameIcon )
                     }
@@ -448,6 +470,9 @@ export var ObjectEditorDialog = GObject.registerClass( {
                             this.propertyBoxClickCallbacks[i].call( this, i )
                         } )
                         b.add_child( b._propertyBoxMessageButton )
+                        // A blank name (for example for a check box grid) must not move the
+                        // editor element to the right
+                        if ( this.propertyDisplayName[i].trim() === "" ) b._propertyBoxMessageButton.hide()
                         return b
                     } )
                     // this.contentLayout.add_child( this._propertyBoxes[i], this.propertyBoxStyle[i] )
@@ -457,7 +482,7 @@ export var ObjectEditorDialog = GObject.registerClass( {
                     //Property value editor element
                     if ( this.propertyLabelOnly[i] ) return
                     if ( typeof value === "boolean" ) {
-                        this._propertyBoxes[i]._propertyBoxEditorElement = new CheckBox.CheckBox( "" )
+                        this._propertyBoxes[i]._propertyBoxEditorElement = newUnlabelledCheckBox()
                         Array( this._propertyBoxes[i]._propertyBoxEditorElement ).map( b => {
                             b.set_checked( editableObject[key] )
                             b.connect(
@@ -512,8 +537,17 @@ export var ObjectEditorDialog = GObject.registerClass( {
                         }, this )
                         if ( !containsBooleans ) return
 
-                        // Build UI
+                        // Build UI: a grid with columns of the same width, thus the
+                        // check boxes of all rows are aligned
                         this._propertyBoxes[i]._boolBox = Array()
+                        const columnCount = this.propertyColumns[i] || Object.keys( value ).length
+                        const gridLayout = new Clutter.GridLayout( {
+                            column_homogeneous : true,
+                            row_spacing        : CHECK_BOX_GRID_ROW_SPACING,
+                        } )
+                        this._propertyBoxes[i]._boolGrid = new St.Widget( { layout_manager: gridLayout, x_expand: true } )
+                        this._propertyBoxes[i].add_child( this._propertyBoxes[i]._boolGrid )
+                        let gridPosition = 0
                         utils.forEachEntry( value, ( subobjectKey, subobjectValue, n ) => {
                             // Set up display masks for the subobject properties
                             let subObjectPropertyDisplayName = key
@@ -544,8 +578,8 @@ export var ObjectEditorDialog = GObject.registerClass( {
                                 y_align     : Clutter.ActorAlign.FILL
                             } )
                             Array( this._propertyBoxes[i]._boolBox[n] ).map( b => {
-                                // Label
-                                b._boolBoxMessage = new St.Label()
+                                // Label, centred above the check box
+                                b._boolBoxMessage = new St.Label( { x_align: Clutter.ActorAlign.CENTER } )
                                 value[subobjectKey] ? b._boolBoxMessage.set_style_class_name( "label-enabled" ) :
                                     b._boolBoxMessage.add_style_class_name( "label-disabled" )
 
@@ -555,7 +589,7 @@ export var ObjectEditorDialog = GObject.registerClass( {
                                 b._boolBoxMessage.set_text( subObjectPropertyDisplayName )
 
                                 // Check box
-                                b._boolBoxEditorElement = new CheckBox.CheckBox( "" )
+                                b._boolBoxEditorElement = newUnlabelledCheckBox()
                                 b._boolBoxEditorElement.set_x_align( Clutter.ActorAlign.CENTER )
                                 b._boolBoxEditorElement.set_checked( value[subobjectKey] )
                                 b._boolBoxEditorElement.connect(
@@ -575,8 +609,11 @@ export var ObjectEditorDialog = GObject.registerClass( {
 
                                 return b
                             } )
-                            this._propertyBoxes[i].add_child( this._propertyBoxes[i]._boolBox[n] )
-                            //, { expand: true, reactive: true, track_hover: true, x_expand: true, y_expand: true, x_align: Clutter.ActorAlign.FILL, y_align: Clutter.ActorAlign.FILL }
+                            gridLayout.attach(
+                                this._propertyBoxes[i]._boolBox[n],
+                                gridPosition % columnCount, Math.floor( gridPosition / columnCount ), 1, 1
+                            )
+                            gridPosition++
 
                             // Toggling Function used for boolean checkboxes
                             function togglingFunction() {

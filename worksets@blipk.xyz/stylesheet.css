@@ -62,6 +62,11 @@ entry:indeterminate {
     padding-bottom: .4em;
 }
 
+/* A row of the object editor dialog: a label and its editor element */
+.object-dialog-property-box {
+    spacing: 12px;
+}
+
 .object-dialog-item {
     padding: 0.4em;
 }

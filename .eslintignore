@@ -3,3 +3,5 @@ node_modules/
 venv/
 # End-to-end test output, which has a copy of the extension
 testing/e2e/out/
+# Documentation screenshot session output, which has a copy of the extension
+testing/screenshots/out/

@@ -501,7 +501,7 @@ export class WorkspaceViewManager {
                     Me.session.applySession()
                 }, iconOptions, { msg: "Customised Workspaces options menu" } )
 
-            // Action buttons for custom workspaces
+            // Action buttons for custom environments
             if ( workset ) {
                 uiUtils.createIconButton( iconsBox, "document-edit-symbolic", () => {
                     Me.session.editWorkset( workset )
@@ -518,7 +518,7 @@ export class WorkspaceViewManager {
             if ( !workset /* && Me.workspaceManager.NumGlobalWorkspaces == i+1 */ ) {
                 uiUtils.createIconButton( iconsBox, "document-new-symbolic", () => {
                     Me.workspaceManager.switchToWorkspace( i ); Me.session.newWorkset( null, true, true )
-                }, iconOptions, { msg: "Create new custom workspace here" } )
+                }, iconOptions, { msg: "Create new custom environment here" } )
 
                 let btn = uiUtils.createIconButton( iconsBox, "go-jump-symbolic", () => {
                     try {
@@ -581,7 +581,7 @@ export class WorkspaceViewManager {
                         if ( menuItems.length == 0 ) {
                             let menuItem = new popupMenu.PopupMenuItem( "" )
                             menuItems.push( menuItem )
-                            menuItem.label.set_text( "Create New Workspace Here" )
+                            menuItem.label.set_text( "Create New Environment Here" )
                             menuItem.buttonPressId = menuItem.connect( "button-press-event", () => {
                                 Me.workspaceManager.switchToWorkspace( i ); Me.session.newWorkset( null, true, true )
                                 btn.menu.bye()
@@ -594,7 +594,7 @@ export class WorkspaceViewManager {
                         this.signals.add( GLib.timeout_add( null, 5000, () => { if ( !utils.isEmpty( btn.menu ) ) btn.menu.bye(); return false } ) )
                         btn.menu.open()
                     } catch ( e ) { dev.log( e ) }
-                }, iconOptions, { msg: "Choose a custom workspace to load here" } )
+                }, iconOptions, { msg: "Choose a custom environment to load here" } )
                 btn.connect( "destroy", () => { if ( btn.menu ) btn.menu.bye() } )
             }
 

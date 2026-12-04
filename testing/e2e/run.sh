@@ -5,6 +5,9 @@
 # the test suites with the GNOME Shell automation script support (--automation-script).
 # The test session has its own D-Bus session bus, settings, data and runtime directories, thus
 # the desktop session of the user is not changed. See testing/e2e/README.md.
+#
+# Other tools can run their own automation script in the same isolated session, with their own
+# fixtures (for example testing/screenshots/run.sh, which makes the documentation screenshots).
 
 set -uo pipefail
 
@@ -12,9 +15,10 @@ E2E_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(cd "$E2E_DIR/../.." && pwd)"
 EXTENSION_UUID="worksets@blipk.xyz"
 WAYLAND_DISPLAY_NAME="wayland-worksets-e2e"
-VIRTUAL_MONITOR="1920x1080"
 # Unix socket paths must be shorter than 108 bytes, thus the runtime directory needs a short path
 RUNTIME_DIR_TEMPLATE="/tmp/wse2e.XXXXXX"
+SESSION_TEMPLATE_NAME="session.template.json"
+DCONF_TEMPLATE_NAME="dconf-settings.template"
 
 EXIT_PASS=0
 EXIT_FAIL=1
@@ -24,6 +28,10 @@ OUTPUT_DIR="$E2E_DIR/out"
 SUITES=""
 TIMEOUT_SECONDS=300
 ALLOW_WARNINGS=false
+AUTOMATION_SCRIPT="$E2E_DIR/run-tests.js"
+FIXTURES_DIR="$E2E_DIR/fixtures"
+WALLPAPER_DIR="$E2E_DIR/fixtures/wallpapers"
+VIRTUAL_MONITOR="1920x1080"
 
 usage() {
     cat <<EOF
@@ -39,9 +47,24 @@ Options:
                         (fixtures/ignored-log-patterns.txt lists lines that never count)
   -h, --help            Show this help
 
+Options for other automation scripts (the defaults run the end-to-end tests):
+      --automation-script FILE  Script that GNOME Shell runs (default: testing/e2e/run-tests.js)
+      --fixtures DIR            Directory with $SESSION_TEMPLATE_NAME and
+                                $DCONF_TEMPLATE_NAME (default: testing/e2e/fixtures)
+      --wallpaper-dir DIR       Value of @WALLPAPER_DIR@ in the templates
+                                (default: testing/e2e/fixtures/wallpapers)
+      --virtual-monitor WxH     Size of the virtual monitor (default: $VIRTUAL_MONITOR)
+
 Exit codes: $EXIT_PASS all checks passed, $EXIT_FAIL checks failed, the extension logged errors
             or GNOME Shell logged warnings, $EXIT_SETUP_ERROR the test run did not complete.
 EOF
+}
+
+# absolute_path PATH: the absolute path of an existing file or directory
+absolute_path() {
+    local directory
+    directory="$(cd "$(dirname "$1")" && pwd)" || return 1
+    echo "$directory/$(basename "$1")"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -50,10 +73,24 @@ while [[ $# -gt 0 ]]; do
         -o|--output) OUTPUT_DIR="$2"; shift 2 ;;
         -t|--timeout) TIMEOUT_SECONDS="$2"; shift 2 ;;
         --allow-warnings) ALLOW_WARNINGS=true; shift ;;
+        --automation-script) AUTOMATION_SCRIPT="$2"; shift 2 ;;
+        --fixtures) FIXTURES_DIR="$2"; shift 2 ;;
+        --wallpaper-dir) WALLPAPER_DIR="$2"; shift 2 ;;
+        --virtual-monitor) VIRTUAL_MONITOR="$2"; shift 2 ;;
         -h|--help) usage; exit "$EXIT_PASS" ;;
         *) echo "Unknown option: $1" >&2; usage >&2; exit "$EXIT_SETUP_ERROR" ;;
     esac
 done
+
+for path in "$AUTOMATION_SCRIPT" "$FIXTURES_DIR/$SESSION_TEMPLATE_NAME" "$FIXTURES_DIR/$DCONF_TEMPLATE_NAME" "$WALLPAPER_DIR"; do
+    if [[ ! -e "$path" ]]; then
+        echo "Missing file or directory: $path" >&2
+        exit "$EXIT_SETUP_ERROR"
+    fi
+done
+AUTOMATION_SCRIPT="$(absolute_path "$AUTOMATION_SCRIPT")"
+FIXTURES_DIR="$(absolute_path "$FIXTURES_DIR")"
+WALLPAPER_DIR="$(absolute_path "$WALLPAPER_DIR")"
 
 for command in gnome-shell dbus-run-session dconf glib-compile-schemas timeout; do
     if ! command -v "$command" > /dev/null; then
@@ -72,7 +109,6 @@ DEBUG_LOG="$OUTPUT_DIR/debug.log"
 EXTENSION_DIR="$WORK_DIR/data/gnome-shell/extensions/$EXTENSION_UUID"
 EXTENSION_CONFIG_DIR="$WORK_DIR/config/$EXTENSION_UUID"
 DCONF_SETTINGS_FILE="$WORK_DIR/dconf-settings"
-WALLPAPER_DIR="$E2E_DIR/fixtures/wallpapers"
 
 # Prepare the isolated home directories
 rm -rf "$WORK_DIR" "$SCREENSHOT_DIR" "$RESULTS_FILE" "$SHELL_LOG" "$DEBUG_LOG" "$OUTPUT_DIR"/test-window-*.log
@@ -89,8 +125,8 @@ fill_template() {
     content="${content//@EXTENSION_UUID@/$EXTENSION_UUID}"
     printf '%s\n' "$content" > "$2"
 }
-fill_template "$E2E_DIR/fixtures/session.template.json" "$EXTENSION_CONFIG_DIR/session.json"
-fill_template "$E2E_DIR/fixtures/dconf-settings.template" "$DCONF_SETTINGS_FILE"
+fill_template "$FIXTURES_DIR/$SESSION_TEMPLATE_NAME" "$EXTENSION_CONFIG_DIR/session.json"
+fill_template "$FIXTURES_DIR/$DCONF_TEMPLATE_NAME" "$DCONF_SETTINGS_FILE"
 
 RUNTIME_DIR="$(mktemp -d "$RUNTIME_DIR_TEMPLATE")"
 chmod 700 "$RUNTIME_DIR"
@@ -118,14 +154,14 @@ export WSE2E_OUTPUT_DIR="$OUTPUT_DIR"
 export WSE2E_WAYLAND_DISPLAY="$WAYLAND_DISPLAY_NAME"
 unset DISPLAY WAYLAND_DISPLAY
 
-echo "Running the end-to-end tests in a headless $(gnome-shell --version)"
+echo "Running $(basename "$AUTOMATION_SCRIPT") in a headless $(gnome-shell --version)"
 echo "Output: $OUTPUT_DIR"
 # The private session bus starts a private dconf service that uses XDG_CONFIG_HOME/dconf/user
 dbus-run-session -- bash -c '
     dconf load / < "$1" || exit '"$EXIT_SETUP_ERROR"'
     exec timeout "$2" gnome-shell --headless --no-x11 --force-animations \
         --virtual-monitor "$3" --wayland-display "$4" --automation-script "$5"
-' run-shell "$DCONF_SETTINGS_FILE" "$TIMEOUT_SECONDS" "$VIRTUAL_MONITOR" "$WAYLAND_DISPLAY_NAME" "$E2E_DIR/run-tests.js" \
+' run-shell "$DCONF_SETTINGS_FILE" "$TIMEOUT_SECONDS" "$VIRTUAL_MONITOR" "$WAYLAND_DISPLAY_NAME" "$AUTOMATION_SCRIPT" \
     > "$SHELL_LOG" 2>&1
 SHELL_STATUS=$?
 

@@ -1,0 +1,78 @@
+{
+ "SessionName": "Default",
+ "Default": "Primary",
+ "Options": {
+  "ShowNotifications": false,
+  "ShowHelpers": true,
+  "IsolateWorkspaces": true,
+  "ShowPanelIndicator": true,
+  "ShowWorkspaceOverlay": true,
+  "DisableWallpaperManagement": false
+ },
+ "Worksets": [
+  {
+   "WorksetName": "Primary",
+   "WindowData": null,
+   "BackgroundImage": "@WALLPAPER_DIR@/dusk.png",
+   "BackgroundImageDark": "@WALLPAPER_DIR@/dusk.png",
+   "BackgroundStyle": "ZOOM",
+   "BackgroundStyleDark": "ZOOM",
+   "FavApps": [
+    { "name": "org.gnome.Nautilus.desktop", "displayName": "Files", "icon": "org.gnome.Nautilus", "exec": "nautilus --new-window" },
+    { "name": "firefox.desktop", "displayName": "Firefox", "icon": "firefox", "exec": "firefox %u" },
+    { "name": "org.gnome.Console.desktop", "displayName": "Console", "icon": "org.gnome.Console", "exec": "kgx" },
+    { "name": "org.gnome.TextEditor.desktop", "displayName": "Text Editor", "icon": "org.gnome.TextEditor", "exec": "gnome-text-editor" }
+   ]
+  },
+  {
+   "WorksetName": "Work",
+   "WindowData": null,
+   "BackgroundImage": "@WALLPAPER_DIR@/lagoon.png",
+   "BackgroundImageDark": "@WALLPAPER_DIR@/lagoon.png",
+   "BackgroundStyle": "ZOOM",
+   "BackgroundStyleDark": "ZOOM",
+   "FavApps": [
+    { "name": "org.mozilla.Thunderbird.desktop", "displayName": "Thunderbird", "icon": "org.mozilla.Thunderbird", "exec": "thunderbird %u" },
+    { "name": "libreoffice-writer.desktop", "displayName": "LibreOffice Writer", "icon": "libreoffice-writer", "exec": "libreoffice --writer %U" },
+    { "name": "libreoffice-calc.desktop", "displayName": "LibreOffice Calc", "icon": "libreoffice-calc", "exec": "libreoffice --calc %U" },
+    { "name": "org.gnome.Calculator.desktop", "displayName": "Calculator", "icon": "org.gnome.Calculator", "exec": "gnome-calculator" }
+   ]
+  },
+  {
+   "WorksetName": "Development",
+   "WindowData": null,
+   "BackgroundImage": "@WALLPAPER_DIR@/ember.png",
+   "BackgroundImageDark": "@WALLPAPER_DIR@/ember.png",
+   "BackgroundStyle": "ZOOM",
+   "BackgroundStyleDark": "ZOOM",
+   "FavApps": [
+    { "name": "org.gnome.Console.desktop", "displayName": "Console", "icon": "org.gnome.Console", "exec": "kgx" },
+    { "name": "org.gnome.TextEditor.desktop", "displayName": "Text Editor", "icon": "org.gnome.TextEditor", "exec": "gnome-text-editor" },
+    { "name": "blender.desktop", "displayName": "Blender", "icon": "blender", "exec": "blender %f" }
+   ]
+  },
+  {
+   "WorksetName": "Entertainment",
+   "WindowData": null,
+   "BackgroundImage": "@WALLPAPER_DIR@/orchid.png",
+   "BackgroundImageDark": "@WALLPAPER_DIR@/orchid.png",
+   "BackgroundStyle": "ZOOM",
+   "BackgroundStyleDark": "ZOOM",
+   "FavApps": [
+    { "name": "steam.desktop", "displayName": "Steam", "icon": "steam", "exec": "steam %U" },
+    { "name": "org.gnome.Totem.desktop", "displayName": "Videos", "icon": "org.gnome.Totem", "exec": "totem %U" },
+    { "name": "org.gnome.Loupe.desktop", "displayName": "Image Viewer", "icon": "org.gnome.Loupe", "exec": "loupe %U" }
+   ]
+  }
+ ],
+ "workspaceMaps": {
+  "Workspace0": { "defaultWorkset": "Primary", "currentWorkset": "Primary" },
+  "Workspace1": { "defaultWorkset": "Work", "currentWorkset": "Work" },
+  "Workspace2": { "defaultWorkset": "", "currentWorkset": "" },
+  "Workspace3": { "defaultWorkset": "", "currentWorkset": "" },
+  "Workspace4": { "defaultWorkset": "", "currentWorkset": "" },
+  "Workspace5": { "defaultWorkset": "", "currentWorkset": "" },
+  "Workspace6": { "defaultWorkset": "", "currentWorkset": "" },
+  "Workspace7": { "defaultWorkset": "", "currentWorkset": "" }
+ }
+}

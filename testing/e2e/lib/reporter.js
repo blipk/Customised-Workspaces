@@ -87,13 +87,16 @@ export class Reporter {
     /**
      * Saves a screenshot of the stage as <screenshot dir>/<suite>-<name>.png.
      * @param {string} name - Name of the screenshot in the suite
+     * @returns {Promise<string|null>} Path of the PNG file, or null if the screenshot failed
      */
     async screenshot( name ) {
         const path = GLib.build_filenamev( [this._screenshotDir, `${this.suiteName}-${name}.png`] )
         try {
             await shell.saveScreenshot( path )
+            return path
         } catch ( e ) {
             this.note( `Could not save screenshot ${path}: ${e}` )
+            return null
         }
     }
 
